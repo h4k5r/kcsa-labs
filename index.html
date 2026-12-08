@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KCSA Mock Exam Simulator — CNCF Security Associate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="view active" aria-label="Exam Lobby">
+      <header class="topbar">
+        <div class="container topbar-inner">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">KCSA</span>
+            <div>
+              <h1 class="brand-title">KCSA Exam Simulator</h1>
+              <p class="brand-sub">Kubernetes and Cloud Native Security Associate</p>
+            </div>
+          </div>
+          <div class="topbar-meta">
+            <span class="meta-chip">Pass Threshold: <strong>75%</strong></span>
+            <span class="meta-chip">Question Bank: <strong id="bank-count">180</strong></span>
+            <button id="btn-clear-history" class="btn btn-ghost btn-sm hidden" type="button">Reset History</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container lobby-main">
+        <!-- Mode & Blueprint Row -->
+        <div class="lobby-top-grid">
+          <div class="panel blueprint-panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">CNCF Curriculum Blueprint</span>
+                <h2 class="panel-title">Domain Weights &amp; Targeted Drills</h2>
+              </div>
+              <span class="panel-hint">Click any domain to launch a focused drill</span>
+            </div>
+            <div id="blueprint-list" class="blueprint-list"></div>
+          </div>
+
+          <div class="panel mode-panel">
+            <span class="eyebrow">Simulation Mode</span>
+            <h2 class="panel-title">Choose How You Practice</h2>
+            <div class="mode-selector" role="radiogroup" aria-label="Quiz Mode">
+              <button type="button" class="mode-option active" data-mode="exam" aria-checked="true" role="radio">
+                <div class="mode-option-head">
+                  <span class="mode-name">Exam Mode</span>
+                  <span class="mode-tag">Timed</span>
+                </div>
+                <p class="mode-desc">Simulates the real Linux Foundation exam. Countdown timer, flag questions, and review all rationales after submitting.</p>
+              </button>
+              <button type="button" class="mode-option" data-mode="practice" aria-checked="false" role="radio">
+                <div class="mode-option-head">
+                  <span class="mode-name">Practice Mode</span>
+                  <span class="mode-tag">Instant Feedback</span>
+                </div>
+                <p class="mode-desc">Learn at your own pace with an instant Check Answer button and immediate explanations for each question.</p>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mock Exams Grid -->
+        <section class="mocks-section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Weighted Simulations</span>
+              <h2 class="section-title">Mock Exams</h2>
+            </div>
+          </div>
+          <div id="mock-grid" class="mock-grid"></div>
+        </section>
+
+        <!-- Recent Attempts -->
+        <section id="history-section" class="history-section hidden">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Progress Telemetry</span>
+              <h2 class="section-title">Recent Attempts</h2>
+            </div>
+          </div>
+          <div class="panel table-panel">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Exam</th>
+                  <th>Mode</th>
+                  <th>Score</th>
+                  <th>Result</th>
+                  <th>Time</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- EXAM VIEW -->
+    <section id="view-exam" class="view" aria-label="Active Exam">
+      <header class="exam-bar">
+        <div class="container exam-bar-inner">
+          <div class="exam-bar-left">
+            <button id="btn-exit-exam" class="btn btn-dark-ghost btn-sm" type="button">← Lobby</button>
+            <div class="exam-title-group">
+              <span id="exam-mode-badge" class="exam-badge">EXAM MODE</span>
+              <h2 id="exam-title" class="exam-title">Mock Exam</h2>
+            </div>
+          </div>
+          <div class="exam-bar-right">
+            <div class="exam-stat">
+              <span class="exam-stat-label">Progress</span>
+              <span id="exam-progress-text" class="exam-stat-val">1 / 30</span>
+            </div>
+            <div id="exam-timer-wrap" class="exam-timer">
+              <span class="exam-stat-label">Remaining</span>
+              <span id="exam-timer-val" class="exam-timer-val">45:00</span>
+            </div>
+            <button id="btn-finish-exam" class="btn btn-primary btn-sm" type="button">Finish &amp; Score</button>
+          </div>
+        </div>
+        <div class="exam-progress-track">
+          <div id="exam-progress-fill" class="exam-progress-fill" style="width: 0%"></div>
+        </div>
+      </header>
+
+      <main class="container exam-workspace">
+        <div class="question-column">
+          <article class="panel question-card">
+            <div class="question-meta">
+              <div class="question-tags">
+                <span id="q-number-badge" class="q-num">Q1</span>
+                <span id="q-domain-badge" class="domain-pill">Domain</span>
+                <span id="q-topic-badge" class="topic-pill">Topic</span>
+              </div>
+              <button id="btn-flag" class="btn-flag" type="button" aria-pressed="false" title="Flag for review (Shortcut: F)">
+                <span class="flag-icon" aria-hidden="true">⚑</span>
+                <span id="flag-label">Flag</span>
+              </button>
+            </div>
+
+            <div id="q-text" class="question-stem"></div>
+
+            <div id="q-options" class="options-list" role="radiogroup" aria-label="Answer choices"></div>
+
+            <div id="q-explanation-box" class="explanation-box hidden" aria-live="polite">
+              <div id="q-explanation-status" class="explanation-status"></div>
+              <p id="q-explanation-text" class="explanation-text"></p>
+            </div>
+
+            <div class="question-actions">
+              <button id="btn-prev" class="btn btn-secondary" type="button">← Previous</button>
+              <div class="question-actions-right">
+                <button id="btn-check" class="btn btn-outline hidden" type="button">Check Answer</button>
+                <button id="btn-next" class="btn btn-primary" type="button">Next →</button>
+              </div>
+            </div>
+          </article>
+
+          <p class="keyboard-hint">
+            Shortcuts: <kbd>1</kbd>–<kbd>4</kbd> Select &nbsp;·&nbsp; <kbd>N</kbd> Next &nbsp;·&nbsp; <kbd>P</kbd> Previous &nbsp;·&nbsp; <kbd>F</kbd> Flag
+          </p>
+        </div>
+
+        <aside class="navigator-column" aria-label="Question Navigator">
+          <div class="panel navigator-panel">
+            <div class="navigator-header">
+              <h3 class="navigator-title">Question Matrix</h3>
+              <span id="nav-summary" class="navigator-summary">0 answered</span>
+            </div>
+            <div id="navigator-grid" class="navigator-grid"></div>
+            <div class="navigator-legend">
+              <span><i class="dot dot-current"></i> Current</span>
+              <span><i class="dot dot-answered"></i> Answered</span>
+              <span><i class="dot dot-flagged"></i> Flagged</span>
+              <span><i class="dot dot-empty"></i> Unanswered</span>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- RESULTS VIEW -->
+    <section id="view-results" class="view" aria-label="Exam Results">
+      <header class="topbar">
+        <div class="container topbar-inner">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">KCSA</span>
+            <div>
+              <h1 class="brand-title">Performance Report</h1>
+              <p id="results-subtitle" class="brand-sub">Mock Exam Summary</p>
+            </div>
+          </div>
+          <div class="topbar-meta">
+            <button id="btn-retake" class="btn btn-secondary btn-sm" type="button">Retake Exam</button>
+            <button id="btn-back-lobby" class="btn btn-primary btn-sm" type="button">Back to Lobby</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container results-main">
+        <div class="results-top-grid">
+          <div class="panel score-card">
+            <span id="res-verdict-badge" class="verdict-badge">PASSED</span>
+            <div class="score-big-row">
+              <span id="res-percent" class="score-percent">83%</span>
+              <span id="res-fraction" class="score-fraction">25 / 30 correct</span>
+            </div>
+            <p id="res-message" class="score-message"></p>
+            <div class="score-metrics">
+              <div class="metric-item">
+                <span class="metric-label">Passing Score</span>
+                <span class="metric-val">75%</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Time Spent</span>
+                <span id="res-time" class="metric-val">18m 42s</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Flagged</span>
+                <span id="res-flagged" class="metric-val">2</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel domain-breakdown-card">
+            <span class="eyebrow">Domain Telemetry</span>
+            <h2 class="panel-title">Accuracy by KCSA Domain</h2>
+            <div id="res-domain-bars" class="domain-bars"></div>
+          </div>
+        </div>
+
+        <section class="review-section">
+          <div class="review-header">
+            <div>
+              <span class="eyebrow">Question-by-Question</span>
+              <h2 class="section-title">Detailed Review</h2>
+            </div>
+            <div class="filter-pills" role="tablist" aria-label="Review Filter">
+              <button class="filter-pill active" data-filter="all" type="button">All (<span id="cnt-all">0</span>)</button>
+              <button class="filter-pill" data-filter="incorrect" type="button">Incorrect (<span id="cnt-incorrect">0</span>)</button>
+              <button class="filter-pill" data-filter="flagged" type="button">Flagged (<span id="cnt-flagged">0</span>)</button>
+            </div>
+          </div>
+          <div id="review-list" class="review-list"></div>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <script src="data/mock1.js"></script>
+  <script src="data/mock2.js"></script>
+  <script src="data/mock3.js"></script>
+  <script src="data/mock4.js"></script>
+  <script src="data/mock5.js"></script>
+  <script src="data/mock6.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
